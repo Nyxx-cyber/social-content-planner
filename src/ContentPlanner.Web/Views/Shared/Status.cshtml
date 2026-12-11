@@ -1,0 +1,27 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? "Not found" : "Something went wrong";
+    var isReview = Context.Request.Path.StartsWithSegments("/review", StringComparison.OrdinalIgnoreCase)
+                   || (Context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>()?.OriginalPath ?? "")
+                        .StartsWith("/review", StringComparison.OrdinalIgnoreCase);
+    if (isReview) { Layout = "_ReviewLayout"; }
+}
+<div class="empty empty--page">
+    <p class="eyebrow">@Model</p>
+    @if (Model == 404 && isReview)
+    {
+        <h1>This review link isn't working</h1>
+        <p>It may have been replaced with a new one. Ask your agency to send you the latest link.</p>
+    }
+    else if (Model == 404)
+    {
+        <h1>We couldn't find that page</h1>
+        <p>It may have been deleted, or the link is wrong.</p>
+        <a class="btn" asp-controller="Home" asp-action="Index">Back to the dashboard</a>
+    }
+    else
+    {
+        <h1>Something went wrong</h1>
+        <p>Please try again in a moment.</p>
+    }
+</div>

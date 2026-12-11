@@ -1,0 +1,118 @@
+@model PostDetailsViewModel
+@{
+    var p = Model.Post;
+    var client = p.Client!;
+    ViewData["Title"] = p.Title;
+    var length = p.FullText.Length;
+    var limit = PlatformInfo.CaptionLimit(p.Platform);
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow"><a asp-controller="Clients" asp-action="Details" asp-route-id="@p.ClientId">@client.Name</a> · <partial name="_PlatformTag" model="p.Platform" /></p>
+        <h1>@p.Title</h1>
+    </div>
+    <div class="toolbar">
+        <partial name="_StatusBadge" model="p.Status" />
+        <a class="btn" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+    </div>
+</header>
+
+<div class="detail">
+    <div class="detail__main">
+        <article class="preview card" aria-label="Preview">
+            <header class="preview__head">
+                <span class="avatar" style="--c:@client.Colour">@client.Name[0]</span>
+                <span><strong>@client.Name</strong><small>@p.ScheduledFor.ToString("dddd d MMMM yyyy 'at' HH:mm")</small></span>
+            </header>
+            @if (!string.IsNullOrWhiteSpace(p.VisualBrief))
+            {
+                <div class="preview__visual"><span class="eyebrow">Visual brief</span>@p.VisualBrief</div>
+            }
+            <p class="preview__caption">@p.Caption</p>
+            @if (!string.IsNullOrWhiteSpace(p.Hashtags))
+            {
+                <p class="preview__tags">@p.Hashtags</p>
+            }
+            <footer class="preview__foot @(length > limit ? "is-over" : "")">@length.ToString("N0") / @limit.ToString("N0") characters on @p.Platform</footer>
+        </article>
+
+        <section class="card">
+            <h2>Comments <span class="count">@p.Comments.Count</span></h2>
+            @if (p.Comments.Count == 0)
+            {
+                <p class="muted">No comments yet. Client feedback from the review page shows up here.</p>
+            }
+            <ol class="thread">
+                @foreach (var c in p.Comments)
+                {
+                    <li class="comment comment--@c.Author.ToString().ToLowerInvariant()">
+                        <span class="comment__who">@(c.Author == CommentAuthor.Client ? client.ContactName ?? "Client" : "Agency") · <time datetime="@c.CreatedAt.ToString("s")">@c.CreatedAt.ToString("d MMM, HH:mm")</time></span>
+                        <p>@c.Text</p>
+                    </li>
+                }
+            </ol>
+            <form asp-action="Comment" asp-route-id="@p.Id" method="post" class="stack">
+                <label for="text" class="sr-only">Add a note</label>
+                <textarea id="text" name="text" rows="2" maxlength="2000" placeholder="Add a note for the team…" required></textarea>
+                <button class="btn">Add note</button>
+            </form>
+        </section>
+    </div>
+
+    <aside class="detail__side">
+        <section class="card">
+            <h2>Workflow</h2>
+            <ol class="steps" aria-label="Progress">
+                @foreach (var s in new[] { PostStatus.Draft, PostStatus.InReview, PostStatus.Approved, PostStatus.Published })
+                {
+                    var reached = (int)p.Status >= (int)s && !(p.Status == PostStatus.ChangesRequested && s > PostStatus.InReview);
+                    var current = p.Status == s || (p.Status == PostStatus.ChangesRequested && s == PostStatus.InReview);
+                    <li class="@(reached ? "is-done" : "") @(current ? "is-current" : "")">@(p.Status == PostStatus.ChangesRequested && s == PostStatus.InReview ? "Changes requested" : StatusInfo.Label(s))</li>
+                }
+            </ol>
+            @if (Model.Actions.Count == 0)
+            {
+                <p class="muted">This post is published. Nothing more to do.</p>
+            }
+            <div class="stack">
+                @foreach (var action in Model.Actions)
+                {
+                    <form asp-action="Transition" asp-route-id="@p.Id" method="post">
+                        <input type="hidden" name="action" value="@action" />
+                        <button class="btn @(action is PostAction.Submit or PostAction.MarkPublished ? "btn--primary" : "") btn--block">@PostWorkflow.Label(action)</button>
+                    </form>
+                }
+            </div>
+            @if (p.Status == PostStatus.InReview)
+            {
+                <div class="share">
+                    <p class="muted">Send @(client.ContactName ?? "the client") this link to approve:</p>
+                    <div class="copy">
+                        <input readonly value="@Model.ReviewUrl" aria-label="Client review link" />
+                        <button type="button" class="btn" data-copy="@Model.ReviewUrl">Copy</button>
+                    </div>
+                </div>
+            }
+        </section>
+
+        <section class="card">
+            <h2>Reuse</h2>
+            <form asp-action="Duplicate" asp-route-id="@p.Id" method="post" class="stack">
+                <label>Copy to another platform
+                    <select name="platform">
+                        @foreach (var pl in Enum.GetValues<Platform>().Where(x => x != p.Platform))
+                        {
+                            <option value="@pl">@pl</option>
+                        }
+                    </select>
+                </label>
+                <button class="btn btn--block">Duplicate as draft</button>
+            </form>
+        </section>
+
+        <form asp-action="Delete" asp-route-id="@p.Id" method="post" data-confirm="Delete “@p.Title”? This can't be undone.">
+            <button class="btn btn--danger btn--block">Delete post</button>
+        </form>
+    </aside>
+</div>

@@ -1,0 +1,73 @@
+@model PostFormViewModel
+@{
+    var editing = Model.PostId is not null;
+    ViewData["Title"] = editing ? "Edit post" : "New post";
+    var limits = Enum.GetValues<Platform>().ToDictionary(p => p.ToString(), PlatformInfo.CaptionLimit);
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">@(editing ? "Edit" : "Plan a post")</p>
+        <h1>@ViewData["Title"]</h1>
+    </div>
+    @if (Model.Status is PostStatus.Approved)
+    {
+        <p class="notice">This post is approved. Changing the caption, hashtags, title or platform will send it back to draft for re-approval. Moving the date won't.</p>
+    }
+</header>
+
+<form method="post" asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.PostId" class="card form" novalidate>
+    <div asp-validation-summary="ModelOnly" class="errors"></div>
+
+    <div class="form__row">
+        <div class="field">
+            <label for="ClientId">Client</label>
+            <select asp-items="Model.Clients" name="ClientId" id="ClientId" required>
+                <option value="">Choose a client…</option>
+            </select>
+            <span class="field__error">@Html.ValidationMessage("ClientId")</span>
+        </div>
+        <div class="field">
+            <label for="Platform">Platform</label>
+            <select id="Platform" name="Platform" data-limits='@Json.Serialize(limits)'>
+                @foreach (var pl in Enum.GetValues<Platform>())
+                {
+                    <option value="@pl" selected="@(Model.Input.Platform == pl)">@pl</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="ScheduledFor">Scheduled for</label>
+            <input id="ScheduledFor" name="ScheduledFor" type="datetime-local" value="@Model.Input.ScheduledFor.ToString("yyyy-MM-ddTHH:mm")" required />
+            <span class="field__error">@Html.ValidationMessage("ScheduledFor")</span>
+        </div>
+    </div>
+
+    <div class="field">
+        <label for="Title">Title <small>(internal, the client sees it too)</small></label>
+        <input id="Title" name="Title" value="@Model.Input.Title" maxlength="120" required />
+        <span class="field__error">@Html.ValidationMessage("Title")</span>
+    </div>
+
+    <div class="field">
+        <label for="Caption">Caption</label>
+        <textarea id="Caption" name="Caption" rows="7" required>@Model.Input.Caption</textarea>
+        <div class="counter" id="counter" aria-live="polite"></div>
+        <span class="field__error">@Html.ValidationMessage("Caption")</span>
+    </div>
+
+    <div class="field">
+        <label for="Hashtags">Hashtags</label>
+        <input id="Hashtags" name="Hashtags" value="@Model.Input.Hashtags" maxlength="500" placeholder="#example #another" />
+    </div>
+
+    <div class="field">
+        <label for="VisualBrief">Visual brief <small>(for the designer)</small></label>
+        <textarea id="VisualBrief" name="VisualBrief" rows="2" maxlength="1000">@Model.Input.VisualBrief</textarea>
+    </div>
+
+    <div class="form__actions">
+        <button class="btn btn--primary">@(editing ? "Save changes" : "Create draft")</button>
+        <a class="btn" asp-action="@(editing ? "Details" : "Index")" asp-route-id="@Model.PostId">Cancel</a>
+    </div>
+</form>

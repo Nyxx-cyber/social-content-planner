@@ -1,0 +1,44 @@
+@model Client
+@{
+    var editing = Model.Id != 0;
+    ViewData["Title"] = editing ? $"Edit {Model.Name}" : "New client";
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">@(editing ? "Edit client" : "Add a client")</p>
+        <h1>@(editing ? Model.Name : "New client")</h1>
+    </div>
+</header>
+
+<form method="post" asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@(editing ? Model.Id : null)" class="card form form--narrow" novalidate>
+    <div class="field">
+        <label asp-for="Name">Business name</label>
+        <input asp-for="Name" required />
+        <span class="field__error" asp-validation-for="Name"></span>
+    </div>
+    <div class="form__row">
+        <div class="field">
+            <label asp-for="ContactName"></label>
+            <input asp-for="ContactName" />
+            <span class="field__error" asp-validation-for="ContactName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="ContactEmail"></label>
+            <input asp-for="ContactEmail" type="email" />
+            <span class="field__error" asp-validation-for="ContactEmail"></span>
+        </div>
+    </div>
+    <div class="field">
+        <label asp-for="Colour"></label>
+        <div class="colour">
+            <input asp-for="Colour" type="color" />
+            <small class="muted">Used to tell clients apart on the calendar.</small>
+        </div>
+        <span class="field__error" asp-validation-for="Colour"></span>
+    </div>
+    <div class="form__actions">
+        <button class="btn btn--primary">@(editing ? "Save changes" : "Add client")</button>
+        <a class="btn" asp-action="@(editing ? "Details" : "Index")" asp-route-id="@(editing ? Model.Id : null)">Cancel</a>
+    </div>
+</form>

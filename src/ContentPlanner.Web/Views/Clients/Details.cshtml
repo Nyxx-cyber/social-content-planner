@@ -1,0 +1,76 @@
+@model ClientDetailsViewModel
+@{
+    var c = Model.Client;
+    ViewData["Title"] = c.Name;
+}
+
+<header class="page-head">
+    <div class="page-head__id">
+        <span class="avatar avatar--lg" style="--c:@c.Colour">@c.Name[0]</span>
+        <div>
+            <p class="eyebrow">Client</p>
+            <h1>@c.Name</h1>
+            @if (c.ContactName is not null || c.ContactEmail is not null)
+            {
+                <p class="muted">@c.ContactName @if (c.ContactEmail is not null) { <text>· <a href="mailto:@c.ContactEmail">@c.ContactEmail</a></text> }</p>
+            }
+        </div>
+    </div>
+    <div class="toolbar">
+        <a class="btn" asp-controller="Calendar" asp-action="Index" asp-route-clientId="@c.Id">Calendar</a>
+        <a class="btn" asp-action="Edit" asp-route-id="@c.Id">Edit</a>
+        <a class="btn btn--primary" asp-controller="Posts" asp-action="Create" asp-route-clientId="@c.Id">+ New post</a>
+    </div>
+</header>
+
+<section class="stats" aria-label="All posts by status">
+    @foreach (var s in Enum.GetValues<PostStatus>())
+    {
+        <a class="stat stat--@StatusInfo.CssKey(s)" asp-controller="Posts" asp-action="Index" asp-route-clientId="@c.Id" asp-route-status="@s">
+            <span class="stat__value">@Model.Counts[s]</span>
+            <span class="stat__label">@StatusInfo.Label(s)</span>
+        </a>
+    }
+</section>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>Coming up</h2>
+        @if (Model.Upcoming.Count == 0)
+        {
+            <p class="muted">Nothing scheduled. <a asp-controller="Posts" asp-action="Create" asp-route-clientId="@c.Id">Plan a post</a>.</p>
+        }
+        else
+        {
+            <ul class="rows">
+                @foreach (var p in Model.Upcoming)
+                {
+                    <li><a asp-controller="Posts" asp-action="Details" asp-route-id="@p.Id" class="row">
+                        <time class="row__when" datetime="@p.ScheduledFor.ToString("s")"><b>@p.ScheduledFor.ToString("d MMM")</b>@p.ScheduledFor.ToString("HH:mm")</time>
+                        <span class="row__main"><strong>@p.Title</strong><small><partial name="_PlatformTag" model="p.Platform" /></small></span>
+                        <partial name="_StatusBadge" model="p.Status" />
+                    </a></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Review link</h2>
+        <p class="muted">@(c.ContactName ?? "Your client") opens this link to approve posts or ask for changes. No login needed, so keep it private.</p>
+        <div class="copy">
+            <input readonly value="@Model.ReviewUrl" aria-label="Client review link" />
+            <button type="button" class="btn" data-copy="@Model.ReviewUrl">Copy</button>
+        </div>
+        <div class="split">
+            <a class="link" href="@Model.ReviewUrl" target="_blank" rel="noopener">Preview as client ↗</a>
+            <form asp-action="NewReviewLink" asp-route-id="@c.Id" method="post" data-confirm="Create a new link? The current one will stop working.">
+                <button class="btn btn--small">New link</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<form asp-action="Delete" asp-route-id="@c.Id" method="post" class="danger-zone" data-confirm="Delete @c.Name and all their posts? This can't be undone.">
+    <button class="btn btn--danger">Delete client</button>
+</form>

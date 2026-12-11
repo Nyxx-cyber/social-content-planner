@@ -1,0 +1,41 @@
+@model List<Client>
+@{
+    ViewData["Title"] = "Clients";
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Who we post for</p>
+        <h1>Clients <span class="count">@Model.Count</span></h1>
+    </div>
+    <a class="btn btn--primary" asp-action="Create">+ Add client</a>
+</header>
+
+@if (Model.Count == 0)
+{
+    <div class="empty card">
+        <h2>No clients yet</h2>
+        <p>Add your first client to start planning their content.</p>
+        <a class="btn btn--primary" asp-action="Create">Add a client</a>
+    </div>
+}
+else
+{
+    <div class="client-grid">
+        @foreach (var c in Model)
+        {
+            var pending = c.Posts.Count(p => p.Status == PostStatus.InReview);
+            var changes = c.Posts.Count(p => p.Status == PostStatus.ChangesRequested);
+            <a class="client-card card" asp-action="Details" asp-route-id="@c.Id" style="--c:@c.Colour">
+                <span class="avatar" style="--c:@c.Colour">@c.Name[0]</span>
+                <h2>@c.Name</h2>
+                <p class="muted">@(c.ContactName ?? "No contact yet")</p>
+                <p class="client-card__stats">
+                    <span>@c.Posts.Count posts</span>
+                    @if (pending > 0) { <span class="badge badge--review">@pending in review</span> }
+                    @if (changes > 0) { <span class="badge badge--changes">@changes to fix</span> }
+                </p>
+            </a>
+        }
+    </div>
+}

@@ -1,0 +1,74 @@
+@model CalendarViewModel
+@{
+    ViewData["Title"] = Model.Month.Title;
+    var m = Model.Month;
+    string[] dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Calendar@(Model.SelectedClient is null ? "" : $" · {Model.SelectedClient.Name}")</p>
+        <h1>@m.Title</h1>
+    </div>
+    <div class="toolbar">
+        <form method="get" class="inline-form">
+            <input type="hidden" name="year" value="@m.Year" />
+            <input type="hidden" name="month" value="@m.Month" />
+            <label class="sr-only" for="clientId">Client</label>
+            <select id="clientId" name="clientId" asp-items="Model.Clients" data-autosubmit>
+                <option value="">All clients</option>
+            </select>
+            <noscript><button class="btn">Filter</button></noscript>
+        </form>
+        <nav class="pager" aria-label="Month">
+            <a class="btn btn--icon" asp-route-year="@m.Previous.Year" asp-route-month="@m.Previous.Month" asp-route-clientId="@Model.ClientId" aria-label="Previous month">‹</a>
+            <a class="btn" asp-route-year="" asp-route-month="" asp-route-clientId="@Model.ClientId">Today</a>
+            <a class="btn btn--icon" asp-route-year="@m.Next.Year" asp-route-month="@m.Next.Month" asp-route-clientId="@Model.ClientId" aria-label="Next month">›</a>
+        </nav>
+        @if (Model.ClientId is not null)
+        {
+            <a class="btn" asp-controller="Posts" asp-action="Export" asp-route-clientId="@Model.ClientId" asp-route-year="@m.Year" asp-route-month="@m.Month">Export CSV</a>
+        }
+    </div>
+</header>
+
+<div class="calendar" role="grid" aria-label="@m.Title">
+    <div class="calendar__head" role="row">
+        @foreach (var d in dayNames)
+        {
+            <div role="columnheader">@d</div>
+        }
+    </div>
+    @foreach (var week in m.Weeks)
+    {
+        <div class="calendar__week" role="row">
+            @foreach (var day in week)
+            {
+                var classes = "day" + (day.InMonth ? "" : " day--outside") + (day.IsToday ? " day--today" : "");
+                <div class="@classes" role="gridcell" aria-label="@day.Date.ToString("dddd d MMMM"), @day.Posts.Count posts">
+                    <div class="day__top">
+                        <span class="day__num">@day.Date.Day</span>
+                        <a class="day__add" asp-controller="Posts" asp-action="Create" asp-route-clientId="@Model.ClientId" asp-route-date="@day.Date.ToString("yyyy-MM-dd")" title="New post on @day.Date.ToString("d MMM")" aria-label="New post on @day.Date.ToString("d MMMM")">+</a>
+                    </div>
+                    @foreach (var p in day.Posts)
+                    {
+                        <a class="chip chip--@StatusInfo.CssKey(p.Status)" style="--c:@p.Client!.Colour"
+                           asp-controller="Posts" asp-action="Details" asp-route-id="@p.Id"
+                           title="@p.Client.Name · @p.Platform · @StatusInfo.Label(p.Status)">
+                            <span class="chip__time">@p.ScheduledFor.ToString("HH:mm")</span>
+                            <span class="chip__title">@p.Title</span>
+                            <span class="platform platform--@PlatformInfo.CssKey(p.Platform) platform--mini"><i aria-hidden="true"></i><span class="sr-only">@p.Platform</span></span>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<ul class="legend" aria-label="Status key">
+    @foreach (var s in Enum.GetValues<PostStatus>())
+    {
+        <li><partial name="_StatusBadge" model="s" /></li>
+    }
+</ul>

@@ -1,0 +1,79 @@
+@model ReviewViewModel
+@{
+    Layout = "_ReviewLayout";
+    var c = Model.Client;
+    ViewData["Title"] = $"Posts to review · {c.Name}";
+    var token = c.ReviewToken;
+}
+
+<header class="review__head" style="--c:@c.Colour">
+    <span class="avatar avatar--lg" style="--c:@c.Colour">@c.Name[0]</span>
+    <div>
+        <p class="eyebrow">Content for review</p>
+        <h1>@c.Name</h1>
+        <p class="muted">
+            @if (Model.Pending.Count == 0) { <text>You're all caught up. Nothing is waiting for you.</text> }
+            else if (Model.Pending.Count == 1) { <text>1 post is waiting for your go-ahead.</text> }
+            else { <text>@Model.Pending.Count posts are waiting for your go-ahead.</text> }
+        </p>
+    </div>
+</header>
+
+@if (Model.Message is not null)
+{
+    <div class="flash" role="status">@Model.Message</div>
+}
+
+@foreach (var p in Model.Pending)
+{
+    <article class="card review-post" id="post-@p.Id">
+        <header class="review-post__head">
+            <partial name="_PlatformTag" model="p.Platform" />
+            <time datetime="@p.ScheduledFor.ToString("s")">@p.ScheduledFor.ToString("dddd d MMMM 'at' HH:mm")</time>
+        </header>
+        <h2>@p.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(p.VisualBrief))
+        {
+            <div class="preview__visual"><span class="eyebrow">Image or video</span>@p.VisualBrief</div>
+        }
+        <p class="preview__caption">@p.Caption</p>
+        @if (!string.IsNullOrWhiteSpace(p.Hashtags))
+        {
+            <p class="preview__tags">@p.Hashtags</p>
+        }
+
+        <div class="review-post__actions">
+            <form method="post" action="@Url.Content($"~/review/{token}/Approve/{p.Id}")">
+                @Html.AntiForgeryToken()
+                <button class="btn btn--approve btn--block">Approve</button>
+            </form>
+            <details class="changes">
+                <summary class="btn btn--block">Request changes</summary>
+                <form method="post" action="@Url.Content($"~/review/{token}/RequestChanges/{p.Id}")" class="stack">
+                    @Html.AntiForgeryToken()
+                    <label for="comment-@p.Id">What would you like changed?</label>
+                    <textarea id="comment-@p.Id" name="comment" rows="3" maxlength="2000" required></textarea>
+                    <button class="btn btn--primary">Send feedback</button>
+                </form>
+            </details>
+        </div>
+    </article>
+}
+
+@if (Model.RecentlyDecided.Count > 0)
+{
+    <section class="card">
+        <h2>Recently reviewed</h2>
+        <ul class="rows">
+            @foreach (var p in Model.RecentlyDecided)
+            {
+                <li class="row">
+                    <span class="row__main"><strong>@p.Title</strong><small><partial name="_PlatformTag" model="p.Platform" /> · @p.ScheduledFor.ToString("d MMM")</small></span>
+                    <partial name="_StatusBadge" model="p.Status" />
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<p class="review__foot muted">This private page was shared with you by your social media team.</p>

@@ -1,0 +1,71 @@
+@model PostListViewModel
+@{
+    ViewData["Title"] = "Posts";
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">All posts</p>
+        <h1>Posts <span class="count">@Model.Posts.Count</span></h1>
+    </div>
+    <a class="btn btn--primary" asp-action="Create" asp-route-clientId="@Model.ClientId">+ New post</a>
+</header>
+
+<form method="get" class="filters card">
+    <label>Client
+        <select name="clientId" asp-items="Model.Clients" data-autosubmit><option value="">All</option></select>
+    </label>
+    <label>Status
+        <select name="status" data-autosubmit>
+            <option value="">All</option>
+            @foreach (var s in Enum.GetValues<PostStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@StatusInfo.Label(s)</option>
+            }
+        </select>
+    </label>
+    <label>Platform
+        <select name="platform" data-autosubmit>
+            <option value="">All</option>
+            @foreach (var p in Enum.GetValues<Platform>())
+            {
+                <option value="@p" selected="@(Model.Platform == p)">@p</option>
+            }
+        </select>
+    </label>
+    <noscript><button class="btn">Filter</button></noscript>
+    @if (Model.ClientId is not null || Model.Status is not null || Model.Platform is not null)
+    {
+        <a class="link" asp-action="Index">Clear filters</a>
+    }
+</form>
+
+@if (Model.Posts.Count == 0)
+{
+    <div class="empty card">
+        <h2>No posts match</h2>
+        <p>Try clearing the filters, or create a new post.</p>
+    </div>
+}
+else
+{
+    <div class="table-wrap card">
+        <table class="table">
+            <thead>
+                <tr><th scope="col">When</th><th scope="col">Post</th><th scope="col">Client</th><th scope="col">Platform</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Posts)
+                {
+                    <tr>
+                        <td class="nowrap"><time datetime="@p.ScheduledFor.ToString("s")">@p.ScheduledFor.ToString("ddd d MMM, HH:mm")</time></td>
+                        <td><a asp-action="Details" asp-route-id="@p.Id"><strong>@p.Title</strong></a></td>
+                        <td class="nowrap"><span class="dot" style="--c:@p.Client!.Colour"></span> @p.Client.Name</td>
+                        <td><partial name="_PlatformTag" model="p.Platform" /></td>
+                        <td><partial name="_StatusBadge" model="p.Status" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

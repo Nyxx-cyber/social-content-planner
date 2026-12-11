@@ -1,0 +1,17 @@
+@* Client-facing layout: no agency navigation, works well on a phone. *@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="review-body">
+    <main id="main" class="review">
+        @RenderBody()
+    </main>
+</body>
+</html>

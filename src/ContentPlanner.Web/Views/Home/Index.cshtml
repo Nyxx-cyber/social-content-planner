@@ -1,0 +1,107 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var hour = Model.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    var monthName = Model.Now.ToString("MMMM");
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">@Model.Now.ToString("dddd d MMMM yyyy")</p>
+        <h1>@greeting</h1>
+    </div>
+    <a class="btn btn--primary" asp-controller="Posts" asp-action="Create">+ New post</a>
+</header>
+
+<section class="stats" aria-label="Posts scheduled in @monthName by status">
+    @foreach (var status in Enum.GetValues<PostStatus>())
+    {
+        <a class="stat stat--@StatusInfo.CssKey(status)" asp-controller="Posts" asp-action="Index" asp-route-status="@status">
+            <span class="stat__value">@Model.CountsThisMonth[status]</span>
+            <span class="stat__label">@StatusInfo.Label(status)</span>
+        </a>
+    }
+</section>
+<p class="hint">Counts are for posts scheduled in @monthName.</p>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>Waiting on clients <span class="count">@Model.AwaitingClient.Count</span></h2>
+        @if (Model.AwaitingClient.Count == 0)
+        {
+            <p class="muted">Nothing is with clients right now.</p>
+        }
+        else
+        {
+            <ul class="rows">
+                @foreach (var p in Model.AwaitingClient)
+                {
+                    <li><a asp-controller="Posts" asp-action="Details" asp-route-id="@p.Id" class="row">
+                        <span class="dot" style="--c:@p.Client!.Colour"></span>
+                        <span class="row__main"><strong>@p.Title</strong><small>@p.Client.Name · <partial name="_PlatformTag" model="p.Platform" /></small></span>
+                        <time datetime="@p.ScheduledFor.ToString("s")">@p.ScheduledFor.ToString("ddd d MMM")</time>
+                    </a></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Changes requested <span class="count count--alert">@Model.ChangesRequested.Count</span></h2>
+        @if (Model.ChangesRequested.Count == 0)
+        {
+            <p class="muted">No changes waiting. Nice.</p>
+        }
+        else
+        {
+            <ul class="rows">
+                @foreach (var p in Model.ChangesRequested)
+                {
+                    <li><a asp-controller="Posts" asp-action="Details" asp-route-id="@p.Id" class="row">
+                        <span class="dot" style="--c:@p.Client!.Colour"></span>
+                        <span class="row__main"><strong>@p.Title</strong><small>@p.Client.Name · <partial name="_PlatformTag" model="p.Platform" /></small></span>
+                        <time datetime="@p.ScheduledFor.ToString("s")">@p.ScheduledFor.ToString("ddd d MMM")</time>
+                    </a></li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>Next 7 days</h2>
+        @if (Model.NextSevenDays.Count == 0)
+        {
+            <p class="muted">Nothing scheduled this week.</p>
+        }
+        else
+        {
+            <ul class="rows">
+                @foreach (var p in Model.NextSevenDays)
+                {
+                    <li><a asp-controller="Posts" asp-action="Details" asp-route-id="@p.Id" class="row">
+                        <time class="row__when" datetime="@p.ScheduledFor.ToString("s")"><b>@p.ScheduledFor.ToString("ddd")</b>@p.ScheduledFor.ToString("HH:mm")</time>
+                        <span class="row__main"><strong>@p.Title</strong><small>@p.Client!.Name · <partial name="_PlatformTag" model="p.Platform" /></small></span>
+                        <partial name="_StatusBadge" model="p.Status" />
+                    </a></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Clients</h2>
+        <ul class="rows">
+            @foreach (var c in Model.Clients)
+            {
+                <li><a asp-controller="Clients" asp-action="Details" asp-route-id="@c.Client.Id" class="row">
+                    <span class="dot" style="--c:@c.Client.Colour"></span>
+                    <span class="row__main"><strong>@c.Client.Name</strong><small>@c.Upcoming upcoming · @c.Pending in review</small></span>
+                </a></li>
+            }
+        </ul>
+        <a class="link" asp-controller="Clients" asp-action="Create">+ Add a client</a>
+    </section>
+</div>
