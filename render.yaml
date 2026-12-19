@@ -1,0 +1,11 @@
+# Render Blueprint: deploys the Content Planner as a free web service from the Dockerfile.
+# On Render: New > Blueprint, pick this repository, then Apply.
+# The free plan sleeps after 15 minutes without visitors and its disk is wiped on restart,
+# so the demo data is recreated each time it wakes up.
+services:
+  - type: web
+    name: content-planner
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /

@@ -78,6 +78,10 @@ The database is created on first run and filled with three fictional clients and
 
 To use a full SQL Server instance, change `ConnectionStrings:SqlServer` in `appsettings.json` (or set it as an environment variable), or run `database/schema.sql` yourself.
 
+**Docker:** `docker build -t content-planner .` then `docker run -p 8080:8080 content-planner`, and open http://localhost:8080. The container uses SQLite, so it needs no database server.
+
+**Deploy:** `render.yaml` is a [Render](https://render.com) Blueprint that builds the Dockerfile. On Render choose *New > Blueprint*, pick this repository and apply it. The free plan sleeps after 15 minutes without visitors and resets the demo data when it wakes.
+
 ## Tests
 
 ```bash
